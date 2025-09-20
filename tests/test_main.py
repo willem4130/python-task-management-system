@@ -50,6 +50,7 @@ def test_python_environment() -> None:
     # Test core dependencies are importable
     try:
         import pydantic  # noqa: PLC0415
+
         assert pydantic.__version__ >= "2.5.0", "Pydantic 2.5.0+ required"
     except ImportError:
         pytest.skip("Pydantic not installed - expected for minimal projects")

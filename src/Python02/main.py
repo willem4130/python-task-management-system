@@ -1,16 +1,35 @@
-"""Python02 - A minimal Python project."""
+"""Python02 CLI application."""
 
-import logging
+import sys
+from pathlib import Path
 
-logger = logging.getLogger(__name__)
+# Add project root to Python path for imports
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+
+import typer
+from rich.console import Console
+from src.Python02.core.config import settings
+
+app = typer.Typer(
+    name="Python02",
+    help="Command-line application with beautiful output and type safety",
+    add_completion=False,
+)
+console = Console()
 
 
-def main() -> None:
-    """Main application entry point."""
-    logger.info("🐍 Python02 is ready!")
-    logger.info("✨ Framework will be configured via /1-choose-project command")
+@app.command()
+def hello(name: str = typer.Argument("World", help="Name to greet")) -> None:
+    """Greet someone."""
+    console.print(f"Hello {name}! 👋", style="bold green")
+
+
+@app.command()
+def status() -> None:
+    """Show application status."""
+    console.print("✅ Python02 is running!", style="bold green")
+    console.print(f"Config: {settings.config_file}", style="dim")
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    main()
+    app()
