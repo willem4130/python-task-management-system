@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: Python02_app
+    restart: unless-stopped
+    environment:
+      - APP_NAME=Python02
+      - DEBUG=false
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+      - postgres
+    networks:
+      - Python02_network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: Python02_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: Python02
+      POSTGRES_USER: Python02
+      POSTGRES_PASSWORD: changeme
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - Python02_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: Python02_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - Python02_network
+
+  nginx:
+    image: nginx:alpine
+    container_name: Python02_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - app
+    networks:
+      - Python02_network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  Python02_network:
+    driver: bridge
