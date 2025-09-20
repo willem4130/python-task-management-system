@@ -2,8 +2,6 @@
 
 from src.Python02.ai.clients.anthropic_client import ClaudeClient
 from src.Python02.ai.models.chat import ChatMessage, ChatResponse
-from src.Python02.core.config import settings
-from typing import Optional
 import logging
 
 logger = logging.getLogger(__name__)

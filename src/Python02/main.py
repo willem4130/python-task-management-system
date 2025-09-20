@@ -9,13 +9,17 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 import typer
 from rich.console import Console
 from src.Python02.core.config import settings
+from src.Python02.commands.tasks import app as task_app
 
 app = typer.Typer(
     name="Python02",
-    help="Command-line application with beautiful output and type safety",
+    help="Task Management System - Command-line application with beautiful output and type safety",
     add_completion=False,
 )
 console = Console()
+
+# Add task commands
+app.add_typer(task_app, name="task")
 
 
 @app.command()

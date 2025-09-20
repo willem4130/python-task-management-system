@@ -14,6 +14,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from src.Python02.database.base import Base
 from src.Python02.core.config import settings
 
+# Import all models to ensure they're registered with Base.metadata
+from src.Python02.database.models import task  # noqa: F401
+
 # this is the Alembic Config object
 config = context.config
 
