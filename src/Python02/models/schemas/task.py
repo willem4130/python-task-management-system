@@ -11,16 +11,25 @@ from ...database.models.task import TaskPriority, TaskStatus
 class TaskBase(BaseModel):
     """Base task schema with common fields."""
 
+    werkgroep_id: str = Field(
+        ..., min_length=36, max_length=36, description="Werkgroep ID"
+    )
+    category_id: str = Field(
+        ..., min_length=36, max_length=36, description="Category ID"
+    )
+    owner_id: Optional[str] = Field(
+        None, min_length=36, max_length=36, description="Owner user ID"
+    )
     title: str = Field(..., min_length=1, max_length=255, description="Task title")
     description: Optional[str] = Field(None, description="Optional task description")
-    category: str = Field(
-        ..., min_length=1, max_length=100, description="Task category"
-    )
     tags: Optional[list[str]] = Field(default_factory=list, description="Task tags")
     priority: TaskPriority = Field(
         default=TaskPriority.MEDIUM, description="Task priority"
     )
     due_date: Optional[datetime] = Field(None, description="Optional due date")
+    is_milestone: bool = Field(
+        default=False, description="Whether this task is a milestone"
+    )
 
 
 class TaskCreate(TaskBase):
@@ -34,17 +43,24 @@ class TaskCreate(TaskBase):
 class TaskUpdate(BaseModel):
     """Schema for updating an existing task."""
 
-    title: Optional[str] = Field(
-        None, min_length=1, max_length=255, description="Task title"
+    werkgroep_id: Optional[str] = Field(
+        None, min_length=36, max_length=36, description="Werkgroep ID"
     )
+    category_id: Optional[str] = Field(
+        None, min_length=36, max_length=36, description="Category ID"
+    )
+    owner_id: Optional[str] = Field(
+        None, min_length=36, max_length=36, description="Owner user ID"
+    )
+    title: Optional[str] = Field(None, max_length=255, description="Task title")
     description: Optional[str] = Field(None, description="Task description")
-    category: Optional[str] = Field(
-        None, min_length=1, max_length=100, description="Task category"
-    )
     tags: Optional[list[str]] = Field(None, description="Task tags")
     priority: Optional[TaskPriority] = Field(None, description="Task priority")
     status: Optional[TaskStatus] = Field(None, description="Task status")
     due_date: Optional[datetime] = Field(None, description="Due date")
+    is_milestone: Optional[bool] = Field(
+        None, description="Whether this task is a milestone"
+    )
 
 
 class TaskResponse(TaskBase):
@@ -71,6 +87,14 @@ class TaskResponse(TaskBase):
         return datetime.utcnow() > self.due_date
 
 
+class TaskResponseWithRelations(TaskResponse):
+    """Task response with related entities."""
+
+    werkgroep: Optional[dict] = None
+    category: Optional[dict] = None
+    owner: Optional[dict] = None
+
+
 class TaskSummary(BaseModel):
     """Summary schema for task lists and quick views."""
 
@@ -83,6 +107,7 @@ class TaskSummary(BaseModel):
     status: TaskStatus = Field(..., description="Current task status")
     due_date: Optional[datetime] = Field(None, description="Due date")
     created_at: datetime = Field(..., description="Task creation timestamp")
+    is_milestone: bool = Field(..., description="Whether this task is a milestone")
 
     @property
     def is_overdue(self) -> bool:

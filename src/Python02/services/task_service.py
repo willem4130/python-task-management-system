@@ -2,9 +2,10 @@
 
 import csv
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 from typing import Any, Optional
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_
@@ -52,10 +53,12 @@ class TaskStatistics:
             "completion_rate": self.completion_rate,
             "avg_completion_time_days": self.avg_completion_time_days,
             "by_status": {
-                status.value: count for status, count in self.by_status.items()
+                (status if isinstance(status, str) else status.value): count
+                for status, count in self.by_status.items()
             },
             "by_priority": {
-                priority.value: count for priority, count in self.by_priority.items()
+                (priority if isinstance(priority, str) else priority.value): count
+                for priority, count in self.by_priority.items()
             },
             "by_category": self.by_category,
         }
@@ -76,14 +79,22 @@ class TaskService:
             if not task_data.title or not task_data.title.strip():
                 raise TaskValidationError("Task title is required and cannot be empty")
 
-            if not task_data.category or not task_data.category.strip():
-                raise TaskValidationError(
-                    "Task category is required and cannot be empty"
-                )
+            if not task_data.werkgroep_id:
+                raise TaskValidationError("Werkgroep is required")
 
-        # Due date validation
-        if task_data.due_date and task_data.due_date < datetime.utcnow():
-            raise TaskValidationError("Due date cannot be in the past")
+            if not task_data.category_id:
+                raise TaskValidationError("Category is required")
+
+        # Due date validation - handle both naive and aware datetimes
+        if task_data.due_date:
+            # If due_date is naive, make it aware (assume UTC)
+            if task_data.due_date.tzinfo is None:
+                due_date_aware = task_data.due_date.replace(tzinfo=UTC)
+            else:
+                due_date_aware = task_data.due_date
+
+            if due_date_aware < datetime.now(UTC):
+                raise TaskValidationError("Due date cannot be in the past")
 
         # Tags validation
         if task_data.tags and len(task_data.tags) > 10:
@@ -112,7 +123,7 @@ class TaskService:
 
         # Boost score if due soon
         if due_date:
-            days_until_due = (due_date - datetime.utcnow()).days
+            days_until_due = (due_date - datetime.now(UTC)).days
             if days_until_due <= 1:
                 score += 2  # Due today or overdue
             elif days_until_due <= 3:
@@ -129,27 +140,27 @@ class TaskService:
 
         return TaskResponse.model_validate(task)
 
-    async def get_task(self, task_id: str) -> Optional[TaskResponse]:
+    async def get_task(self, task_id: str | UUID) -> Optional[TaskResponse]:
         """Get a task by ID."""
-        task = await self.repository.get_task(task_id)
+        task = await self.repository.get_task(str(task_id))
         return TaskResponse.model_validate(task) if task else None
 
     async def update_task(
-        self, task_id: str, task_data: TaskUpdate
+        self, task_id: str | UUID, task_data: TaskUpdate
     ) -> Optional[TaskResponse]:
         """Update a task with validation."""
         self.validate_task_data(task_data)
 
         try:
-            task = await self.repository.update_task(task_id, task_data)
+            task = await self.repository.update_task(str(task_id), task_data)
             await self.session.commit()
             return TaskResponse.model_validate(task)
         except Exception:
             return None
 
-    async def delete_task(self, task_id: str) -> bool:
+    async def delete_task(self, task_id: str | UUID) -> bool:
         """Delete a task."""
-        result = await self.repository.delete_task(task_id)
+        result = await self.repository.delete_task(str(task_id))
         if result:
             await self.session.commit()
         return result
@@ -161,7 +172,7 @@ class TaskService:
 
     async def get_due_soon_tasks(self, days: int = 3) -> list[TaskResponse]:
         """Get tasks due within specified days."""
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         future_date = now + timedelta(days=days)
 
         tasks = await self.repository.get_tasks_by_due_date(
@@ -189,10 +200,50 @@ class TaskService:
         tasks = await self.repository.search_tasks(query)
         return [TaskResponse.model_validate(task) for task in tasks]
 
-    async def mark_task_completed(self, task_id: str) -> Optional[TaskResponse]:
+    async def list_tasks(
+        self,
+        status: Optional[TaskStatus] = None,
+        priority: Optional[TaskPriority] = None,
+        werkgroep_id: Optional[str] = None,
+        category_id: Optional[str] = None,
+        owner_id: Optional[str] = None,
+        search: Optional[str] = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[Task]:
+        """List tasks with optional filters."""
+        # Build dynamic query based on filters
+        query = select(Task)
+
+        # Apply filters
+        if status:
+            query = query.where(Task.status == status)
+        if priority:
+            query = query.where(Task.priority == priority)
+        if werkgroep_id:
+            query = query.where(Task.werkgroep_id == werkgroep_id)
+        if category_id:
+            query = query.where(Task.category_id == category_id)
+        if owner_id:
+            query = query.where(Task.owner_id == owner_id)
+        if search:
+            query = query.where(
+                Task.title.ilike(f"%{search}%") | Task.description.ilike(f"%{search}%")
+            )
+
+        # Apply pagination
+        query = query.offset(offset).limit(limit)
+
+        # Execute query
+        result = await self.session.execute(query)
+        tasks = result.scalars().all()
+
+        return list(tasks)
+
+    async def mark_task_completed(self, task_id: str | UUID) -> Optional[TaskResponse]:
         """Mark a task as completed."""
         try:
-            task = await self.repository.mark_task_completed(task_id)
+            task = await self.repository.mark_task_completed(str(task_id))
             await self.session.commit()
             return TaskResponse.model_validate(task)
         except Exception:
@@ -254,7 +305,7 @@ class TaskService:
         completed_tasks = completed_result.scalar() or 0
 
         # Overdue tasks
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         overdue_result = await self.session.execute(
             select(func.count(Task.id)).where(
                 and_(
@@ -277,9 +328,13 @@ class TaskService:
         )
         by_priority = {row[0]: row[1] for row in priority_result.fetchall()}
 
-        # Statistics by category
+        # Statistics by category (using relationship)
+        from ..database.models.category import Category
+
         category_result = await self.session.execute(
-            select(Task.category, func.count(Task.id)).group_by(Task.category)
+            select(Category.name, func.count(Task.id))
+            .join(Task, Task.category_id == Category.id)
+            .group_by(Category.name)
         )
         by_category = {row[0]: row[1] for row in category_result.fetchall()}
 
@@ -327,10 +382,14 @@ class TaskService:
                     "id": task.id,
                     "title": task.title,
                     "description": task.description,
-                    "category": task.category,
+                    "category_id": task.category_id,
                     "tags": task.tags,
-                    "priority": task.priority.value,
-                    "status": task.status.value,
+                    "priority": task.priority
+                    if isinstance(task.priority, str)
+                    else task.priority.value,
+                    "status": task.status
+                    if isinstance(task.status, str)
+                    else task.status.value,
                     "due_date": task.due_date.isoformat() if task.due_date else None,
                     "completed_at": task.completed_at.isoformat()
                     if task.completed_at
@@ -341,7 +400,7 @@ class TaskService:
                 tasks_data.append(task_dict)
 
             export_data = {
-                "export_timestamp": datetime.utcnow().isoformat(),
+                "export_timestamp": datetime.now(UTC).isoformat(),
                 "total_tasks": len(tasks_data),
                 "tasks": tasks_data,
             }
@@ -351,7 +410,11 @@ class TaskService:
 
             return True
 
-        except Exception:
+        except Exception as e:
+            print(f"JSON Export error: {e}")
+            import traceback
+
+            traceback.print_exc()
             return False
 
     async def export_tasks_to_csv(
@@ -370,7 +433,7 @@ class TaskService:
                 "id",
                 "title",
                 "description",
-                "category",
+                "category_id",
                 "tags",
                 "priority",
                 "status",
@@ -389,10 +452,14 @@ class TaskService:
                         "id": task.id,
                         "title": task.title,
                         "description": task.description or "",
-                        "category": task.category,
+                        "category_id": task.category_id,
                         "tags": ",".join(task.tags) if task.tags else "",
-                        "priority": task.priority.value,
-                        "status": task.status.value,
+                        "priority": task.priority
+                        if isinstance(task.priority, str)
+                        else task.priority.value,
+                        "status": task.status
+                        if isinstance(task.status, str)
+                        else task.status.value,
                         "due_date": task.due_date.isoformat() if task.due_date else "",
                         "completed_at": task.completed_at.isoformat()
                         if task.completed_at
@@ -404,12 +471,16 @@ class TaskService:
 
             return True
 
-        except Exception:
+        except Exception as e:
+            print(f"CSV Export error: {e}")
+            import traceback
+
+            traceback.print_exc()
             return False
 
     async def get_upcoming_reminders(self, days_ahead: int = 7) -> list[dict[str, Any]]:
         """Get tasks with due dates in the next N days for reminders."""
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         future_date = now + timedelta(days=days_ahead)
 
         query = (
@@ -429,18 +500,24 @@ class TaskService:
         reminders = []
         for task in tasks:
             if task.due_date:
-                days_until_due = (task.due_date - now).days
-                hours_until_due = (task.due_date - now).total_seconds() / 3600
+                # Handle timezone-aware comparison
+                due_date = task.due_date
+                if due_date.tzinfo is None:
+                    due_date = due_date.replace(tzinfo=UTC)
+                days_until_due = (due_date - now).days
+                hours_until_due = (due_date - now).total_seconds() / 3600
 
                 reminder = {
                     "task_id": task.id,
                     "title": task.title,
-                    "category": task.category,
-                    "priority": task.priority.value,
+                    "category_id": task.category_id,
+                    "priority": task.priority
+                    if isinstance(task.priority, str)
+                    else task.priority.value,
                     "due_date": task.due_date,
                     "days_until_due": days_until_due,
                     "hours_until_due": round(hours_until_due, 1),
-                    "is_overdue": task.due_date < now,
+                    "is_overdue": due_date < now,
                     "urgency_level": self._calculate_urgency_level(
                         days_until_due, task.priority
                     ),

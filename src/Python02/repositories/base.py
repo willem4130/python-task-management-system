@@ -4,7 +4,7 @@ from typing import Generic, TypeVar, Type, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, delete, func
 from sqlalchemy.exc import IntegrityError
-from src.Python02.database.base import BaseModel
+from ..database.base import BaseModel
 
 
 T = TypeVar("T", bound=BaseModel)

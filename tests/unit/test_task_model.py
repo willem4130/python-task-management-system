@@ -1,7 +1,7 @@
 """Unit tests for the Task model."""
 
 import pytest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from uuid import uuid4
 
 from src.Python02.database.models.task import Task, TaskPriority, TaskStatus
@@ -12,7 +12,7 @@ class TestTaskModel:
 
     def test_task_creation_with_all_fields(self):
         """Test creating a task with all fields."""
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         due_date = now + timedelta(days=7)
         completed_at = now + timedelta(days=3)
 
@@ -141,7 +141,7 @@ class TestTaskModel:
 
     def test_to_dict_method(self):
         """Test the to_dict method."""
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         task_id = str(uuid4())
 
         task = Task(
@@ -235,7 +235,7 @@ class TestTaskModel:
 
     def test_task_due_date_in_past(self):
         """Test task with due date in the past."""
-        past_date = datetime.utcnow() - timedelta(days=5)
+        past_date = datetime.now(UTC) - timedelta(days=5)
         task = Task(
             title="Overdue Task",
             category="test",
@@ -244,11 +244,11 @@ class TestTaskModel:
         )
 
         assert task.due_date == past_date
-        assert task.due_date < datetime.utcnow()
+        assert task.due_date < datetime.now(UTC)
 
     def test_task_due_date_in_future(self):
         """Test task with due date in the future."""
-        future_date = datetime.utcnow() + timedelta(days=5)
+        future_date = datetime.now(UTC) + timedelta(days=5)
         task = Task(
             title="Future Task",
             category="test",
@@ -257,7 +257,7 @@ class TestTaskModel:
         )
 
         assert task.due_date == future_date
-        assert task.due_date > datetime.utcnow()
+        assert task.due_date > datetime.now(UTC)
 
     def test_task_category_variations(self):
         """Test task with different category values."""
@@ -302,9 +302,9 @@ class TestTaskModel:
             priority=TaskPriority.MEDIUM,
         )
 
-        before_completion = datetime.utcnow()
+        before_completion = datetime.now(UTC)
         task.mark_completed()
-        after_completion = datetime.utcnow()
+        after_completion = datetime.now(UTC)
 
         assert task.completed_at is not None
         assert before_completion <= task.completed_at <= after_completion
@@ -317,9 +317,9 @@ class TestTaskModel:
             priority=TaskPriority.MEDIUM,
         )
 
-        before_cancellation = datetime.utcnow()
+        before_cancellation = datetime.now(UTC)
         task.mark_cancelled()
-        after_cancellation = datetime.utcnow()
+        after_cancellation = datetime.now(UTC)
 
         assert task.completed_at is not None
         assert before_cancellation <= task.completed_at <= after_cancellation

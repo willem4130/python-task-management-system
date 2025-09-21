@@ -3,7 +3,7 @@
 import asyncio
 import pytest
 import pytest_asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from typing import AsyncGenerator
 import tempfile
 import os
@@ -16,6 +16,14 @@ from src.Python02.database.models.task import Task, TaskPriority, TaskStatus
 from src.Python02.models.schemas.task import TaskCreate, TaskUpdate
 from src.Python02.repositories.task_repository import TaskRepository
 from src.Python02.services.task_service import TaskService
+
+# Import all models to ensure they're registered
+from src.Python02.database.models import user  # noqa: F401
+from src.Python02.database.models import category  # noqa: F401
+from src.Python02.database.models import department  # noqa: F401
+from src.Python02.database.models import organization  # noqa: F401
+from src.Python02.database.models import project  # noqa: F401
+from src.Python02.database.models import werkgroep  # noqa: F401
 
 
 @pytest.fixture(scope="session")
@@ -85,7 +93,7 @@ def sample_task_data() -> TaskCreate:
         category="testing",
         tags=["test", "sample"],
         priority=TaskPriority.MEDIUM,
-        due_date=datetime.utcnow() + timedelta(days=7),
+        due_date=datetime.now(UTC) + timedelta(days=7),
     )
 
 
@@ -129,14 +137,14 @@ async def multiple_tasks(test_session: AsyncSession) -> list[Task]:
             category="work",
             priority=TaskPriority.HIGH,
             status=TaskStatus.TODO,
-            due_date=datetime.utcnow() + timedelta(days=1),
+            due_date=datetime.now(UTC) + timedelta(days=1),
         ),
         TaskCreate(
             title="Medium Priority Task",
             category="personal",
             priority=TaskPriority.MEDIUM,
             status=TaskStatus.IN_PROGRESS,
-            due_date=datetime.utcnow() + timedelta(days=3),
+            due_date=datetime.now(UTC) + timedelta(days=3),
         ),
         TaskCreate(
             title="Low Priority Task",
@@ -150,14 +158,14 @@ async def multiple_tasks(test_session: AsyncSession) -> list[Task]:
             category="work",
             priority=TaskPriority.URGENT,
             status=TaskStatus.DONE,
-            due_date=datetime.utcnow() - timedelta(days=1),
+            due_date=datetime.now(UTC) - timedelta(days=1),
         ),
         TaskCreate(
             title="Overdue Task",
             category="urgent",
             priority=TaskPriority.URGENT,
             status=TaskStatus.TODO,
-            due_date=datetime.utcnow() - timedelta(days=2),
+            due_date=datetime.now(UTC) - timedelta(days=2),
         ),
     ]
 
@@ -217,19 +225,19 @@ def task_priority(request):
 @pytest.fixture
 def past_date() -> datetime:
     """A date in the past."""
-    return datetime.utcnow() - timedelta(days=5)
+    return datetime.now(UTC) - timedelta(days=5)
 
 
 @pytest.fixture
 def future_date() -> datetime:
     """A date in the future."""
-    return datetime.utcnow() + timedelta(days=5)
+    return datetime.now(UTC) + timedelta(days=5)
 
 
 @pytest.fixture
 def today() -> datetime:
     """Today's date."""
-    return datetime.utcnow()
+    return datetime.now(UTC)
 
 
 # Mock data generators

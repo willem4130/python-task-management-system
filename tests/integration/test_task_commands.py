@@ -1,7 +1,7 @@
 """Integration tests for the CLI task commands."""
 
 import pytest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from unittest.mock import patch, AsyncMock
 from typer.testing import CliRunner
 
@@ -69,7 +69,7 @@ class TestTaskCommandsIntegration:
                 result = cli_runner.invoke(app, ["add"])
 
                 assert result.exit_code == 1
-                assert "Validation Error" in result.stdout
+                assert "Error creating task" in result.stdout
 
     def test_list_tasks_no_filters(
         self, cli_runner, mock_get_task_service, multiple_tasks
@@ -509,7 +509,7 @@ class TestTaskCommandsIntegration:
             return_value=mock_get_task_service(),
         ):
             with patch("src.Python02.commands.tasks.Prompt.ask") as mock_prompt:
-                future_date = (datetime.utcnow() + timedelta(days=7)).strftime(
+                future_date = (datetime.now(UTC) + timedelta(days=7)).strftime(
                     "%Y-%m-%d"
                 )
                 mock_prompt.side_effect = [
@@ -557,9 +557,9 @@ class TestTaskCommandsIntegration:
             category="urgent",
             priority=TaskPriority.HIGH,
             status=TaskStatus.TODO,
-            due_date=datetime.utcnow() - timedelta(days=2),
-            created_at=datetime.utcnow(),
-            updated_at=datetime.utcnow(),
+            due_date=datetime.now(UTC) - timedelta(days=2),
+            created_at=datetime.now(UTC),
+            updated_at=datetime.now(UTC),
         )
 
         # Mock service to return the overdue task
@@ -593,7 +593,7 @@ class TestTaskCommandsIntegration:
             get_overdue_style,
         )
 
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
 
         # Test format_datetime
         assert format_datetime(now) == now.strftime("%Y-%m-%d %H:%M")

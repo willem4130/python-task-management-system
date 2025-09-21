@@ -1,6 +1,6 @@
 """Task management CLI commands with Rich display and interactive features."""
 
-from datetime import datetime
+from datetime import datetime, UTC
 from pathlib import Path
 from typing import Optional
 
@@ -58,6 +58,16 @@ async def get_task_service():
         yield TaskService(session)
 
 
+async def run_with_service(func):
+    """Helper to properly run async function with service cleanup."""
+    async for service in get_task_service():
+        result = await func(service)
+        # Ensure all pending operations are awaited before returning
+        await service.session.commit()
+        await service.session.close()
+        return result
+
+
 def format_datetime(dt: Optional[datetime]) -> str:
     """Format datetime for display."""
     if not dt:
@@ -77,7 +87,11 @@ def get_overdue_style(due_date: Optional[datetime], status: TaskStatus) -> str:
     if not due_date or status in (TaskStatus.DONE, TaskStatus.CANCELLED):
         return ""
 
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
+    # Handle timezone-aware comparison
+    if due_date.tzinfo is None:
+        due_date = due_date.replace(tzinfo=UTC)
+
     if due_date < now:
         return "bold red"
     elif (due_date - now).days <= 1:
@@ -97,6 +111,14 @@ def add_task():
         description = Prompt.ask(
             "[dim]Description (optional)[/dim]", default="", console=console
         )
+
+        # For now, use a placeholder werkgroep_id - in a real implementation,
+        # this would be selected from available werkgroepen
+        werkgroep_id = Prompt.ask(
+            "[bold]Werkgroep ID[/bold] (UUID of the werkgroep this task belongs to)",
+            console=console,
+        )
+
         category = Prompt.ask("[bold]Category[/bold]", console=console)
 
         # Priority selection
@@ -104,7 +126,9 @@ def add_task():
         for i, priority in enumerate(TaskPriority, 1):
             icon = PRIORITY_ICONS[priority]
             color = PRIORITY_COLORS[priority]
-            console.print(f"  {i}. {icon} [{color}]{priority.value.title()}[/{color}]")
+            console.print(
+                f"  {i}. {icon} [{color}]{(priority if isinstance(priority, str) else priority.value).title()}[/{color}]"
+            )
 
         priority_choice = Prompt.ask(
             "Select priority (1-4)",
@@ -142,20 +166,26 @@ def add_task():
                     "[red]Invalid date format. Task created without due date.[/red]"
                 )
 
+        # Milestone
+        is_milestone = Confirm.ask(
+            "[bold]Is this a milestone task?[/bold]", default=False, console=console
+        )
+
         # Create task
         task_data = TaskCreate(
+            werkgroep_id=werkgroep_id,
             title=title,
             description=description if description else None,
-            category=category,
+            category_id=category,
             tags=tags,
             priority=priority,
             due_date=due_date,
+            is_milestone=is_milestone,
         )
 
         # Save to database
-        async def create_task():
-            async for service in get_task_service():
-                return await service.create_task(task_data)
+        async def create_task_func(service):
+            return await service.create_task(task_data)
 
         with Progress(
             SpinnerColumn(),
@@ -166,7 +196,7 @@ def add_task():
 
             import asyncio
 
-            task = asyncio.run(create_task())
+            task = asyncio.run(run_with_service(create_task_func))
 
         # Success message
         console.print("\n[green]✅ Task created successfully![/green]")
@@ -198,42 +228,41 @@ def list_tasks(
 ):
     """List tasks with optional filters."""
 
-    async def fetch_tasks():
-        async for service in get_task_service():
-            # Parse filter values
-            status_filter = None
-            if status:
-                try:
-                    status_filter = TaskStatus(status.lower())
-                except ValueError:
-                    console.print(f"[red]Invalid status: {status}[/red]")
-                    return []
+    async def fetch_tasks_func(service):
+        # Parse filter values
+        status_filter = None
+        if status:
+            try:
+                status_filter = TaskStatus(status.lower())
+            except ValueError:
+                console.print(f"[red]Invalid status: {status}[/red]")
+                return []
 
-            priority_filter = None
-            if priority:
-                try:
-                    priority_filter = TaskPriority(priority.lower())
-                except ValueError:
-                    console.print(f"[red]Invalid priority: {priority}[/red]")
-                    return []
+        priority_filter = None
+        if priority:
+            try:
+                priority_filter = TaskPriority(priority.lower())
+            except ValueError:
+                console.print(f"[red]Invalid priority: {priority}[/red]")
+                return []
 
-            if overdue:
-                return await service.get_overdue_tasks()
-            else:
-                # Use the repository method directly through the service
-                tasks = await service.repository.list_tasks(
-                    status=status_filter,
-                    category=category,
-                    priority=priority_filter,
-                    limit=limit,
-                )
-                from ..models.schemas.task import TaskSummary
+        if overdue:
+            return await service.get_overdue_tasks()
+        else:
+            # Use the repository method directly through the service
+            tasks = await service.repository.list_tasks(
+                status=status_filter,
+                category=category,
+                priority=priority_filter,
+                limit=limit,
+            )
+            from ..models.schemas.task import TaskSummary
 
-                return [TaskSummary.model_validate(task) for task in tasks]
+            return [TaskSummary.model_validate(task) for task in tasks]
 
     import asyncio
 
-    tasks = asyncio.run(fetch_tasks())
+    tasks = asyncio.run(run_with_service(fetch_tasks_func))
 
     if not tasks:
         console.print("[yellow]No tasks found matching the criteria.[/yellow]")
@@ -252,6 +281,7 @@ def list_tasks(
     table.add_column("Category", style="cyan")
     table.add_column("Priority", justify="center", width=10)
     table.add_column("Status", justify="center", width=12)
+    table.add_column("Milestone", justify="center", width=9)
     table.add_column("Due Date", justify="center", width=12)
     table.add_column("Created", style="dim", width=12)
 
@@ -259,16 +289,19 @@ def list_tasks(
         # Format priority with icon and color
         priority_icon = PRIORITY_ICONS[task.priority]
         priority_color = PRIORITY_COLORS[task.priority]
-        priority_text = f"{priority_icon} [{priority_color}]{task.priority.value.title()}[/{priority_color}]"
+        priority_text = f"{priority_icon} [{priority_color}]{(task.priority if isinstance(task.priority, str) else task.priority.value).title()}[/{priority_color}]"
 
         # Format status with icon and color
         status_icon = STATUS_ICONS[task.status]
         status_color = STATUS_COLORS[task.status]
-        status_text = f"{status_icon} [{status_color}]{task.status.value.replace('_', ' ').title()}[/{status_color}]"
+        status_text = f"{status_icon} [{status_color}]{(task.status if isinstance(task.status, str) else task.status.value).replace('_', ' ').title()}[/{status_color}]"
 
         # Apply overdue styling
         overdue_style = get_overdue_style(task.due_date, task.status)
         title_style = overdue_style if overdue_style else ""
+
+        # Format milestone indicator
+        milestone_text = "🏁" if task.is_milestone else "-"
 
         table.add_row(
             task.id[:8],
@@ -278,6 +311,7 @@ def list_tasks(
             task.category,
             priority_text,
             status_text,
+            milestone_text,
             format_date(task.due_date),
             format_date(task.created_at),
         )
@@ -289,13 +323,12 @@ def list_tasks(
 def show_task(task_id: str = typer.Argument(..., help="Task ID to display")):
     """Show detailed task information."""
 
-    async def fetch_task():
-        async for service in get_task_service():
-            return await service.get_task(task_id)
+    async def fetch_task_func(service):
+        return await service.get_task(task_id)
 
     import asyncio
 
-    task = asyncio.run(fetch_task())
+    task = asyncio.run(run_with_service(fetch_task_func))
 
     if not task:
         console.print(f"[red]❌ Task with ID '{task_id}' not found.[/red]")
@@ -308,10 +341,12 @@ def show_task(task_id: str = typer.Argument(..., help="Task ID to display")):
     status_color = STATUS_COLORS[task.status]
 
     # Main info panel
+    milestone_text = "🏁 Yes" if task.is_milestone else "No"
     info_content = f"""[bold]Title:[/bold] {task.title}
 [bold]Category:[/bold] {task.category}
-[bold]Priority:[/bold] {priority_icon} [{priority_color}]{task.priority.value.title()}[/{priority_color}]
-[bold]Status:[/bold] {status_icon} [{status_color}]{task.status.value.replace("_", " ").title()}[/{status_color}]
+[bold]Priority:[/bold] {priority_icon} [{priority_color}]{(task.priority if isinstance(task.priority, str) else task.priority.value).title()}[/{priority_color}]
+[bold]Status:[/bold] {status_icon} [{status_color}]{(task.status if isinstance(task.status, str) else task.status.value).replace("_", " ").title()}[/{status_color}]
+[bold]Milestone:[/bold] {milestone_text}
 
 [bold]Description:[/bold]
 {task.description or "[dim]No description provided[/dim]"}
@@ -324,13 +359,16 @@ def show_task(task_id: str = typer.Argument(..., help="Task ID to display")):
 
     # Check if overdue
     overdue_warning = ""
-    if (
-        task.due_date
-        and task.due_date < datetime.utcnow()
-        and task.status not in (TaskStatus.DONE, TaskStatus.CANCELLED)
-    ):
-        days_overdue = (datetime.utcnow() - task.due_date).days
-        overdue_warning = f"\n[red]⚠️  OVERDUE by {days_overdue} day(s)[/red]"
+    if task.due_date and task.status not in (TaskStatus.DONE, TaskStatus.CANCELLED):
+        now = datetime.now(UTC)
+        # Handle timezone-aware comparison
+        due_date = task.due_date
+        if due_date.tzinfo is None:
+            due_date = due_date.replace(tzinfo=UTC)
+
+        if due_date < now:
+            days_overdue = (now - due_date).days
+            overdue_warning = f"\n[red]⚠️  OVERDUE by {days_overdue} day(s)[/red]"
 
     panel = Panel(
         info_content + overdue_warning,
@@ -348,13 +386,12 @@ def update_task(task_id: str = typer.Argument(..., help="Task ID to update")):
     """Update task interactively."""
 
     # First, fetch the existing task
-    async def fetch_task():
-        async for service in get_task_service():
-            return await service.get_task(task_id)
+    async def fetch_task_func(service):
+        return await service.get_task(task_id)
 
     import asyncio
 
-    task = asyncio.run(fetch_task())
+    task = asyncio.run(run_with_service(fetch_task_func))
 
     if not task:
         console.print(f"[red]❌ Task with ID '{task_id}' not found.[/red]")
@@ -382,14 +419,14 @@ def update_task(task_id: str = typer.Argument(..., help="Task ID to update")):
 
         # Status update
         console.print(
-            f"\n[bold]Current status:[/bold] {STATUS_ICONS[task.status]} {task.status.value.replace('_', ' ').title()}"
+            f"\n[bold]Current status:[/bold] {STATUS_ICONS[task.status]} {(task.status if isinstance(task.status, str) else task.status.value).replace('_', ' ').title()}"
         )
         console.print("[bold]Status options:[/bold]")
         for i, status in enumerate(TaskStatus, 1):
             icon = STATUS_ICONS[status]
             color = STATUS_COLORS[status]
             console.print(
-                f"  {i}. {icon} [{color}]{status.value.replace('_', ' ').title()}[/{color}]"
+                f"  {i}. {icon} [{color}]{(status if isinstance(status, str) else status.value).replace('_', ' ').title()}[/{color}]"
             )
 
         status_choice = Prompt.ask(
@@ -404,14 +441,14 @@ def update_task(task_id: str = typer.Argument(..., help="Task ID to update")):
 
         # Priority update
         console.print(
-            f"\n[bold]Current priority:[/bold] {PRIORITY_ICONS[task.priority]} {task.priority.value.title()}"
+            f"\n[bold]Current priority:[/bold] {PRIORITY_ICONS[task.priority]} {(task.priority if isinstance(task.priority, str) else task.priority.value).title()}"
         )
         console.print("[bold]Priority options:[/bold]")
         for i, priority_option in enumerate(TaskPriority, 1):
             icon = PRIORITY_ICONS[priority_option]
             color = PRIORITY_COLORS[priority_option]
             console.print(
-                f"  {i}. {icon} [{color}]{priority_option.value.title()}[/{color}]"
+                f"  {i}. {icon} [{color}]{(priority_option if isinstance(priority_option, str) else priority_option.value).title()}[/{color}]"
             )
 
         priority_choice = Prompt.ask(
@@ -454,23 +491,37 @@ def update_task(task_id: str = typer.Argument(..., help="Task ID to update")):
             except ValueError:
                 console.print("[red]Invalid date format. Due date not updated.[/red]")
 
+        # Milestone update
+        current_milestone = "Yes" if task.is_milestone else "No"
+        milestone_choice = Prompt.ask(
+            f"[bold]Is this a milestone task?[/bold] [dim](current: {current_milestone})[/dim]",
+            choices=["y", "n", ""],
+            default="",
+            console=console,
+        )
+        is_milestone = None
+        if milestone_choice == "y":
+            is_milestone = True
+        elif milestone_choice == "n":
+            is_milestone = False
+
         # Create update data (only include changed fields)
         update_data = TaskUpdate(
             title=title if title else None,
             description=description if description else None,
-            category=category if category else None,
+            category_id=category if category else None,
             status=new_status,
             priority=new_priority,
             tags=tags,
             due_date=due_date,
+            is_milestone=is_milestone,
         )
 
         # Update task
-        async def update_task_async():
-            async for service in get_task_service():
-                return await service.update_task(task_id, update_data)
+        async def update_task_func(service):
+            return await service.update_task(task_id, update_data)
 
-        updated_task = asyncio.run(update_task_async())
+        updated_task = asyncio.run(run_with_service(update_task_func))
 
         if updated_task:
             console.print("\n[green]✅ Task updated successfully![/green]")
@@ -494,13 +545,12 @@ def delete_task(
     """Delete a task with confirmation."""
 
     # First, fetch the task to show what's being deleted
-    async def fetch_task():
-        async for service in get_task_service():
-            return await service.get_task(task_id)
+    async def fetch_task_func(service):
+        return await service.get_task(task_id)
 
     import asyncio
 
-    task = asyncio.run(fetch_task())
+    task = asyncio.run(run_with_service(fetch_task_func))
 
     if not task:
         console.print(f"[red]❌ Task with ID '{task_id}' not found.[/red]")
@@ -510,7 +560,9 @@ def delete_task(
     console.print("\n[bold red]Delete Task[/bold red]")
     console.print(f"[bold]Title:[/bold] {task.title}")
     console.print(f"[bold]Category:[/bold] {task.category}")
-    console.print(f"[bold]Status:[/bold] {task.status.value.replace('_', ' ').title()}")
+    console.print(
+        f"[bold]Status:[/bold] {(task.status if isinstance(task.status, str) else task.status.value).replace('_', ' ').title()}"
+    )
 
     # Confirm deletion
     if not force:
@@ -521,11 +573,10 @@ def delete_task(
             return
 
     # Delete task
-    async def delete_task_async():
-        async for service in get_task_service():
-            return await service.delete_task(task_id)
+    async def delete_task_func(service):
+        return await service.delete_task(task_id)
 
-    success = asyncio.run(delete_task_async())
+    success = asyncio.run(run_with_service(delete_task_func))
 
     if success:
         console.print("[green]✅ Task deleted successfully.[/green]")
@@ -560,12 +611,11 @@ def export_tasks(
     filename = f"{output}_{timestamp}.{format}"
     file_path = Path(filename)
 
-    async def export_tasks_async():
-        async for service in get_task_service():
-            if format == "json":
-                return await service.export_tasks_to_json(file_path, include_completed)
-            else:
-                return await service.export_tasks_to_csv(file_path, include_completed)
+    async def export_tasks_func(service):
+        if format == "json":
+            return await service.export_tasks_to_json(file_path, include_completed)
+        else:
+            return await service.export_tasks_to_csv(file_path, include_completed)
 
     with Progress(
         SpinnerColumn(),
@@ -576,7 +626,7 @@ def export_tasks(
 
         import asyncio
 
-        success = asyncio.run(export_tasks_async())
+        success = asyncio.run(run_with_service(export_tasks_func))
 
     if success:
         console.print(f"[green]✅ Tasks exported successfully to: {filename}[/green]")
@@ -589,13 +639,9 @@ def export_tasks(
 def show_stats():
     """Display task statistics and dashboard."""
 
-    async def fetch_stats():
-        async for service in get_task_service():
-            return await service.get_task_statistics()
-
     import asyncio
 
-    stats = asyncio.run(fetch_stats())
+    stats = asyncio.run(run_with_service(lambda service: service.get_task_statistics()))
 
     # Overview stats
     overview_table = Table(title="Task Overview", box=box.ROUNDED)
@@ -629,7 +675,7 @@ def show_stats():
         color = STATUS_COLORS[status]
         percentage = f"{(count / total * 100):.1f}%" if total > 0 else "0.0%"
         status_table.add_row(
-            f"{icon} [{color}]{status.value.replace('_', ' ').title()}[/{color}]",
+            f"{icon} [{color}]{(status if isinstance(status, str) else status.value).replace('_', ' ').title()}[/{color}]",
             str(count),
             percentage,
         )
@@ -646,7 +692,7 @@ def show_stats():
         color = PRIORITY_COLORS[priority]
         percentage = f"{(count / total * 100):.1f}%" if total > 0 else "0.0%"
         priority_table.add_row(
-            f"{icon} [{color}]{priority.value.title()}[/{color}]",
+            f"{icon} [{color}]{(priority if isinstance(priority, str) else priority.value).title()}[/{color}]",
             str(count),
             percentage,
         )
@@ -681,11 +727,10 @@ def search_tasks(
 ):
     """Search tasks by title, description, or tags."""
 
-    async def search_tasks_async():
-        async for service in get_task_service():
-            tasks = await service.search_tasks(query)
-            # Apply limit manually
-            return tasks[:limit]
+    async def search_tasks_func(service):
+        tasks = await service.search_tasks(query)
+        # Apply limit manually
+        return tasks[:limit]
 
     with Progress(
         SpinnerColumn(),
@@ -696,7 +741,7 @@ def search_tasks(
 
         import asyncio
 
-        tasks = asyncio.run(search_tasks_async())
+        tasks = asyncio.run(run_with_service(search_tasks_func))
 
     if not tasks:
         console.print(f"[yellow]No tasks found matching '{query}'.[/yellow]")
@@ -729,11 +774,11 @@ def search_tasks(
         # Format priority and status
         priority_icon = PRIORITY_ICONS[task.priority]
         priority_color = PRIORITY_COLORS[task.priority]
-        priority_text = f"{priority_icon} [{priority_color}]{task.priority.value.title()}[/{priority_color}]"
+        priority_text = f"{priority_icon} [{priority_color}]{(task.priority if isinstance(task.priority, str) else task.priority.value).title()}[/{priority_color}]"
 
         status_icon = STATUS_ICONS[task.status]
         status_color = STATUS_COLORS[task.status]
-        status_text = f"{status_icon} [{status_color}]{task.status.value.replace('_', ' ').title()}[/{status_color}]"
+        status_text = f"{status_icon} [{status_color}]{(task.status if isinstance(task.status, str) else task.status.value).replace('_', ' ').title()}[/{status_color}]"
 
         table.add_row(
             task.id[:8],

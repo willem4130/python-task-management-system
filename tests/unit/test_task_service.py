@@ -3,7 +3,7 @@
 import pytest
 import json
 import csv
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 from unittest.mock import patch
 
@@ -63,7 +63,7 @@ class TestTaskService:
         self, task_service: TaskService
     ):
         """Test task creation with past due date raises validation error."""
-        past_date = datetime.utcnow() - timedelta(days=1)
+        past_date = datetime.now(UTC) - timedelta(days=1)
         invalid_data = TaskCreate(
             title="Test Task", category="test", due_date=past_date
         )
@@ -140,7 +140,7 @@ class TestTaskService:
         self, task_service: TaskService, sample_task: Task
     ):
         """Test task update with validation error."""
-        past_date = datetime.utcnow() - timedelta(days=1)
+        past_date = datetime.now(UTC) - timedelta(days=1)
         invalid_update = TaskUpdate(due_date=past_date)
 
         with pytest.raises(TaskValidationError):
@@ -181,7 +181,12 @@ class TestTaskService:
         for task in overdue_tasks:
             assert isinstance(task, TaskResponse)
             assert task.due_date is not None
-            assert task.due_date < datetime.utcnow()
+            # Handle timezone-aware comparison
+            now = datetime.now(UTC)
+            due_date = task.due_date
+            if due_date.tzinfo is None:
+                due_date = due_date.replace(tzinfo=UTC)
+            assert due_date < now
             assert task.status not in [TaskStatus.DONE, TaskStatus.CANCELLED]
 
     @pytest.mark.asyncio
@@ -192,13 +197,17 @@ class TestTaskService:
         due_soon_tasks = await task_service.get_due_soon_tasks(days=7)
 
         assert isinstance(due_soon_tasks, list)
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         future_limit = now + timedelta(days=7)
 
         for task in due_soon_tasks:
             assert isinstance(task, TaskResponse)
             if task.due_date:
-                assert now <= task.due_date <= future_limit
+                # Handle timezone-aware comparison
+                due_date = task.due_date
+                if due_date.tzinfo is None:
+                    due_date = due_date.replace(tzinfo=UTC)
+                assert now <= due_date <= future_limit
 
     @pytest.mark.asyncio
     async def test_get_tasks_by_category(
@@ -324,7 +333,7 @@ class TestTaskService:
         assert task_service.calculate_priority_score(TaskPriority.URGENT) == 4
 
         # Test with due dates
-        today = datetime.utcnow()
+        today = datetime.now(UTC)
         tomorrow = today + timedelta(days=1)
         three_days = today + timedelta(days=3)
         next_week = today + timedelta(days=7)
@@ -488,7 +497,7 @@ class TestTaskService:
 
         assert isinstance(reminders, list)
 
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         future_limit = now + timedelta(days=7)
 
         for reminder in reminders:
@@ -497,7 +506,11 @@ class TestTaskService:
             assert "title" in reminder
             assert "urgency_level" in reminder
             assert "days_until_due" in reminder
-            assert reminder["due_date"] <= future_limit
+            # Handle timezone-aware comparison
+            due_date = reminder["due_date"]
+            if due_date.tzinfo is None:
+                due_date = due_date.replace(tzinfo=UTC)
+            assert due_date <= future_limit
 
     @pytest.mark.asyncio
     async def test_calculate_urgency_level(self, task_service: TaskService):
@@ -542,7 +555,7 @@ class TestTaskService:
         task_service.validate_task_data(valid_update)  # Should not raise
 
         # Invalid due date should raise exception
-        invalid_update = TaskUpdate(due_date=datetime.utcnow() - timedelta(days=1))
+        invalid_update = TaskUpdate(due_date=datetime.now(UTC) - timedelta(days=1))
         with pytest.raises(TaskValidationError):
             task_service.validate_task_data(invalid_update)
 

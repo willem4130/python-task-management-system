@@ -1,6 +1,6 @@
 """Task repository for database operations."""
 
-from datetime import datetime
+from datetime import datetime, UTC
 from typing import Optional, Sequence
 from uuid import uuid4
 
@@ -28,7 +28,7 @@ class TaskRepository(BaseRepository[Task]):
     async def create_task(self, task_data: TaskCreate) -> Task:
         """Create a new task."""
         try:
-            task_dict = task_data.model_dump()
+            task_dict = task_data.model_dump(exclude_defaults=False, exclude_unset=False)
             # Generate UUID for the task ID
             task_dict["id"] = str(uuid4())
 
@@ -72,7 +72,7 @@ class TaskRepository(BaseRepository[Task]):
             # Special handling for status changes
             if "status" in update_dict:
                 if update_dict["status"] in (TaskStatus.DONE, TaskStatus.CANCELLED):
-                    update_dict["completed_at"] = datetime.utcnow()
+                    update_dict["completed_at"] = datetime.now(UTC)
                 elif task.completed_at and update_dict["status"] in (
                     TaskStatus.TODO,
                     TaskStatus.IN_PROGRESS,
@@ -220,7 +220,7 @@ class TaskRepository(BaseRepository[Task]):
     ) -> Sequence[Task]:
         """Get overdue tasks."""
         if as_of_date is None:
-            as_of_date = datetime.utcnow()
+            as_of_date = datetime.now(UTC)
 
         query = (
             select(Task)
@@ -323,7 +323,7 @@ class TaskRepository(BaseRepository[Task]):
 
         # Update status and completion timestamp directly
         task.status = TaskStatus.DONE
-        task.completed_at = datetime.utcnow()
+        task.completed_at = datetime.now(UTC)
 
         await self.session.flush()
         await self.session.refresh(task)
@@ -336,7 +336,7 @@ class TaskRepository(BaseRepository[Task]):
 
         # Update status and completion timestamp directly
         task.status = TaskStatus.CANCELLED
-        task.completed_at = datetime.utcnow()
+        task.completed_at = datetime.now(UTC)
 
         await self.session.flush()
         await self.session.refresh(task)

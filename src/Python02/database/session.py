@@ -2,7 +2,7 @@
 
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from typing import AsyncGenerator
-from src.Python02.core.config import settings
+from ..core.config import settings
 import logging
 
 logger = logging.getLogger(__name__)
@@ -51,7 +51,16 @@ class DatabaseManager:
 
     async def create_tables(self):
         """Create all database tables."""
-        from src.Python02.database.base import Base
+        from ..database.base import Base
+
+        # Import models to ensure they're registered with Base metadata
+        from ..database.models import task  # noqa: F401
+        from ..database.models import user  # noqa: F401
+        from ..database.models import category  # noqa: F401
+        from ..database.models import department  # noqa: F401
+        from ..database.models import organization  # noqa: F401
+        from ..database.models import project  # noqa: F401
+        from ..database.models import werkgroep  # noqa: F401
 
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)

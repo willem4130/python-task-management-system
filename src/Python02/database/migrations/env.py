@@ -9,13 +9,22 @@ import os
 import sys
 
 # Add project root to Python path
-sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+sys.path.insert(0, project_root)
 
-from src.Python02.database.base import Base
-from src.Python02.core.config import settings
+from Python02.database.base import Base  # noqa: E402
+from Python02.core.config import settings  # noqa: E402
 
 # Import all models to ensure they're registered with Base.metadata
-from src.Python02.database.models import task  # noqa: F401
+from Python02.database.models import (  # noqa: F401, E402
+    Task,
+    Organization,
+    Project,
+    Werkgroep,
+    Category,
+    Department,
+    User,
+)
 
 # this is the Alembic Config object
 config = context.config
@@ -58,6 +67,8 @@ def do_run_migrations(connection):
 async def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
     configuration = config.get_section(config.config_ini_section)
+    if configuration is None:
+        configuration = {}
     configuration["sqlalchemy.url"] = get_url()
 
     connectable = AsyncEngine(

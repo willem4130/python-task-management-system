@@ -1,8 +1,8 @@
 """Anthropic Claude client with async support."""
 
-from anthropic import AsyncAnthropic
+from anthropic import AsyncAnthropic  # type: ignore[import-not-found]
 from typing import Optional
-from src.Python02.core.config import settings
+from ...core.config import settings
 import logging
 
 logger = logging.getLogger(__name__)

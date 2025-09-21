@@ -1,7 +1,7 @@
 """Unit tests for the TaskRepository."""
 
 import pytest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from uuid import uuid4
 
 from src.Python02.database.models.task import Task, TaskPriority, TaskStatus
@@ -31,7 +31,18 @@ class TestTaskRepository:
         assert task.tags == sample_task_data.tags
         assert task.priority == sample_task_data.priority
         assert task.status == TaskStatus.TODO  # Default status
-        assert task.due_date == sample_task_data.due_date
+        # Compare dates accounting for timezone differences with SQLite
+        if sample_task_data.due_date:
+            if (
+                task.due_date.tzinfo is None
+                and sample_task_data.due_date.tzinfo is not None
+            ):
+                # SQLite stripped timezone info, compare as naive datetimes
+                assert task.due_date == sample_task_data.due_date.replace(tzinfo=None)
+            else:
+                assert task.due_date == sample_task_data.due_date
+        else:
+            assert task.due_date is None
         assert task.created_at is not None
         assert task.updated_at is not None
         assert task.completed_at is None
@@ -350,7 +361,7 @@ class TestTaskRepository:
         self, task_repository: TaskRepository, multiple_tasks: list[Task]
     ):
         """Test getting tasks by due date range."""
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         future_date = now + timedelta(days=10)
 
         tasks = await task_repository.get_tasks_by_due_date(
@@ -359,7 +370,11 @@ class TestTaskRepository:
 
         for task in tasks:
             assert task.due_date is not None
-            assert now <= task.due_date <= future_date
+            # Handle timezone-aware comparison
+            due_date = task.due_date
+            if due_date.tzinfo is None:
+                due_date = due_date.replace(tzinfo=UTC)
+            assert now <= due_date <= future_date
             assert task.status not in [TaskStatus.DONE, TaskStatus.CANCELLED]
 
     @pytest.mark.asyncio
@@ -367,7 +382,7 @@ class TestTaskRepository:
         self, task_repository: TaskRepository, multiple_tasks: list[Task]
     ):
         """Test getting tasks by due date including completed ones."""
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         past_date = now - timedelta(days=10)
 
         tasks = await task_repository.get_tasks_by_due_date(
@@ -385,10 +400,14 @@ class TestTaskRepository:
         """Test getting overdue tasks."""
         overdue_tasks = await task_repository.get_overdue_tasks()
 
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         for task in overdue_tasks:
             assert task.due_date is not None
-            assert task.due_date < now
+            # Handle timezone-aware comparison
+            due_date = task.due_date
+            if due_date.tzinfo is None:
+                due_date = due_date.replace(tzinfo=UTC)
+            assert due_date < now
             assert task.status not in [TaskStatus.DONE, TaskStatus.CANCELLED]
 
     @pytest.mark.asyncio
@@ -396,12 +415,16 @@ class TestTaskRepository:
         self, task_repository: TaskRepository, multiple_tasks: list[Task]
     ):
         """Test getting overdue tasks as of specific date."""
-        future_date = datetime.utcnow() + timedelta(days=5)
+        future_date = datetime.now(UTC) + timedelta(days=5)
         overdue_tasks = await task_repository.get_overdue_tasks(as_of_date=future_date)
 
         for task in overdue_tasks:
             assert task.due_date is not None
-            assert task.due_date < future_date
+            # Handle timezone-aware comparison
+            due_date = task.due_date
+            if due_date.tzinfo is None:
+                due_date = due_date.replace(tzinfo=UTC)
+            assert due_date < future_date
 
     @pytest.mark.asyncio
     async def test_get_tasks_by_status(

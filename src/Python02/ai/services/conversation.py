@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Optional
 from datetime import datetime, timezone
-from src.Python02.ai.models.chat import ChatMessage, MessageRole
+from ...ai.models.chat import ChatMessage, MessageRole
 import logging
 
 logger = logging.getLogger(__name__)
@@ -19,12 +19,12 @@ class ConversationService:
         self.storage_path.mkdir(exist_ok=True)
 
     async def start_conversation(
-        self, user_id: Optional[str] = None, metadata: dict[str, Any] = None
+        self, user_id: Optional[str] = None, metadata: Optional[dict[str, Any]] = None
     ) -> str:
         """Start a new conversation and return conversation ID."""
         conversation_id = str(uuid.uuid4())
 
-        conversation_data = {
+        conversation_data: dict[str, Any] = {
             "id": conversation_id,
             "user_id": user_id,
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -42,7 +42,7 @@ class ConversationService:
         conversation_id: str,
         role: str,
         content: str,
-        metadata: dict[str, Any] = None,
+        metadata: Optional[dict[str, Any]] = None,
     ) -> None:
         """Add a message to the conversation."""
         conversation = await self._load_conversation(conversation_id)

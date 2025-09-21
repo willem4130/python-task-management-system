@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hierarchical Task Management System</title>
+    <link rel="stylesheet" href="/static/css/tailwind.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-900 min-h-screen text-white">
+    <!-- Header -->
+    <nav class="bg-gray-800 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-sitemap text-blue-600 text-2xl"></i>
+                    <h1 class="text-xl font-bold text-white">Hierarchical Task Management</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="statsBtn" class="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                        <i class="fas fa-chart-bar mr-2"></i>Statistics
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Tab Navigation -->
+    <div class="container mx-auto px-4 py-6">
+        <div class="bg-gray-800 rounded-lg shadow-md mb-6">
+            <div class="border-b border-gray-200">
+                <nav class="flex space-x-8 border-b border-gray-700" aria-label="Tabs">
+                    <button onclick="showTab('organizations')" class="tab-button border-b-2 border-blue-400 py-4 px-1 text-sm font-medium text-blue-400" id="organizations-tab">
+                        <i class="fas fa-building mr-2"></i>Organizations
+                    </button>
+                    <button onclick="showTab('projects')" class="tab-button border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-400 hover:text-white hover:border-gray-500" id="projects-tab">
+                        <i class="fas fa-project-diagram mr-2"></i>Projects
+                    </button>
+                    <button onclick="showTab('users')" class="tab-button border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-400 hover:text-white hover:border-gray-500" id="users-tab">
+                        <i class="fas fa-user-friends mr-2"></i>Users
+                    </button>
+                    <button onclick="showTab('werkgroepen')" class="tab-button border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-400 hover:text-white hover:border-gray-500" id="werkgroepen-tab">
+                        <i class="fas fa-users mr-2"></i>Werkgroepen
+                    </button>
+                    <button onclick="showTab('categories')" class="tab-button border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-400 hover:text-white hover:border-gray-500" id="categories-tab">
+                        <i class="fas fa-tags mr-2"></i>Categories
+                    </button>
+                    <button onclick="showTab('tasks')" class="tab-button border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-400 hover:text-white hover:border-gray-500" id="tasks-tab">
+                        <i class="fas fa-tasks mr-2"></i>Tasks
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Tasks Tab -->
+        <div id="tasks-content" class="tab-content">
+            <div class="bg-gray-800 rounded-lg shadow-md p-6 mb-6">
+                <div class="flex flex-wrap gap-4 items-center justify-between mb-4">
+                    <div class="flex flex-wrap gap-3">
+                        <select id="taskWerkgroepFilter" class="px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            <option value="">All Werkgroepen</option>
+                        </select>
+                        <select id="taskCategoryFilter" class="px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            <option value="">All Categories</option>
+                        </select>
+                        <select id="taskOwnerFilter" class="px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            <option value="">All Owners</option>
+                        </select>
+                        <select id="taskStatusFilter" class="px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            <option value="">All Status</option>
+                            <option value="todo">Todo</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="done">Done</option>
+                        </select>
+                    </div>
+                    <button onclick="openTaskModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-plus mr-2"></i>Add Task
+                    </button>
+                </div>
+                <div id="tasksList" class="grid gap-4">
+                    <!-- Tasks will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Organizations Tab -->
+        <div id="organizations-content" class="tab-content hidden">
+            <div class="bg-gray-800 rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold">Organizations</h3>
+                    <button onclick="openOrganizationModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-plus mr-2"></i>Add Organization
+                    </button>
+                </div>
+                <div id="organizationsList">
+                    <!-- Organizations will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Projects Tab -->
+        <div id="projects-content" class="tab-content hidden">
+            <div class="bg-gray-800 rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold">Projects</h3>
+                    <button onclick="openProjectModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-plus mr-2"></i>Add Project
+                    </button>
+                </div>
+                <div id="projectsList">
+                    <!-- Projects will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Werkgroepen Tab -->
+        <div id="werkgroepen-content" class="tab-content hidden">
+            <div class="bg-gray-800 rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold">Werkgroepen</h3>
+                    <button onclick="openWerkgroepModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-plus mr-2"></i>Add Werkgroep
+                    </button>
+                </div>
+                <div id="werkgroepenList">
+                    <!-- Werkgroepen will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Categories Tab -->
+        <div id="categories-content" class="tab-content hidden">
+            <div class="bg-gray-800 rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold">Categories</h3>
+                    <button onclick="openCategoryModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-plus mr-2"></i>Add Category
+                    </button>
+                </div>
+                <div id="categoriesList">
+                    <!-- Categories will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Users Tab -->
+        <div id="users-content" class="tab-content hidden">
+            <div class="bg-gray-800 rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold">Users</h3>
+                    <button onclick="openUserModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-plus mr-2"></i>Add User
+                    </button>
+                </div>
+                <div id="usersList">
+                    <!-- Users will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div id="taskModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="taskModalTitle" class="text-2xl font-bold">Add New Task</h2>
+                    <button onclick="closeModal('taskModal')" class="text-gray-400 hover:text-white">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="taskForm" onsubmit="saveTask(event)">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Werkgroep *</label>
+                            <select id="taskWerkgroep" required class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                                <option value="">Select Werkgroep</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Category *</label>
+                            <select id="taskCategory" required class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                                <option value="">Select Category</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Owner</label>
+                            <select id="taskOwner" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                                <option value="">Select Owner</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Title *</label>
+                            <input type="text" id="taskTitle" required class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Description</label>
+                            <textarea id="taskDescription" rows="3" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Priority</label>
+                            <select id="taskPriority" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Due Date</label>
+                            <input type="datetime-local" id="taskDueDate" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <label class="text-sm font-medium text-gray-300">
+                                <i class="fas fa-flag mr-1 text-yellow-500"></i>Milestone Task
+                            </label>
+                            <button type="button" id="milestoneToggle" class="relative inline-flex h-6 w-11 items-center rounded-full bg-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                                <span id="milestoneToggleDot" class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1"></span>
+                            </button>
+                            <input type="hidden" id="taskMilestone" value="false">
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3 mt-6">
+                        <button type="button" onclick="closeModal('taskModal')" class="px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Save Task</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Organization Modal -->
+    <div id="organizationModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="organizationModalTitle" class="text-2xl font-bold text-white">Add New Organization</h2>
+                    <button onclick="closeModal('organizationModal')" class="text-gray-400 hover:text-white">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="organizationForm" onsubmit="saveOrganization(event)">
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Name *</label>
+                                <input type="text" id="orgName" required class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Code *</label>
+                                <input type="text" id="orgCode" required class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-white">Description</label>
+                            <textarea id="orgDescription" rows="3" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500"></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Website</label>
+                                <input type="url" id="orgWebsite" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Email</label>
+                                <input type="email" id="orgEmail" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Phone</label>
+                                <input type="tel" id="orgPhone" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Address</label>
+                                <input type="text" id="orgAddress" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3 mt-6">
+                        <button type="button" onclick="closeModal('organizationModal')" class="px-4 py-2 text-gray-400 hover:text-white">
+                            Cancel
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            Save Organization
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Project Modal -->
+    <div id="projectModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="projectModalTitle" class="text-2xl font-bold text-white">Add New Project</h2>
+                    <button onclick="closeModal('projectModal')" class="text-gray-400 hover:text-white">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="projectForm" onsubmit="saveProject(event)">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-white">Organization *</label>
+                            <select id="projectOrganization" required class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                                <option value="">Select Organization</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Name *</label>
+                                <input type="text" id="projectName" required class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Code *</label>
+                                <input type="text" id="projectCode" required class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-white">Description</label>
+                            <textarea id="projectDescription" rows="3" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500"></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Status</label>
+                                <select id="projectStatus" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                                    <option value="planning">Planning</option>
+                                    <option value="active">Active</option>
+                                    <option value="on_hold">On Hold</option>
+                                    <option value="completed">Completed</option>
+                                    <option value="cancelled">Cancelled</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Budget</label>
+                                <input type="number" step="0.01" id="projectBudget" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Start Date</label>
+                                <input type="date" id="projectStartDate" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">End Date</label>
+                                <input type="date" id="projectEndDate" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3 mt-6">
+                        <button type="button" onclick="closeModal('projectModal')" class="px-4 py-2 text-gray-400 hover:text-white">
+                            Cancel
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            Save Project
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Modal -->
+    <div id="userModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="userModalTitle" class="text-2xl font-bold text-white">Add New User</h2>
+                    <button onclick="closeModal('userModal')" class="text-gray-400 hover:text-white">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="userForm" onsubmit="saveUser(event)">
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">First Name *</label>
+                                <input type="text" id="userFirstName" required class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Last Name *</label>
+                                <input type="text" id="userLastName" required class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-white">Email</label>
+                            <input type="email" id="userEmail" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-white">Job Title</label>
+                            <input type="text" id="userJobTitle" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-white">Username</label>
+                            <input type="text" id="userUsername" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Phone</label>
+                                <input type="tel" id="userPhone" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Mobile</label>
+                                <input type="tel" id="userMobile" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Project</label>
+                                <select id="userProject" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                                    <option value="">Select Project (Optional)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Department</label>
+                                <select id="userDepartment" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500">
+                                    <option value="">Select Department (Optional)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-white">Notes</label>
+                            <textarea id="userNotes" rows="3" class="w-full px-3 py-2 border rounded-lg bg-gray-700 text-white border-gray-600 focus:border-blue-500" placeholder="Additional notes about the user..."></textarea>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3 mt-6">
+                        <button type="button" onclick="closeModal('userModal')" class="px-4 py-2 text-gray-400 hover:text-white">
+                            Cancel
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            Save User
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Werkgroep Modal -->
+    <div id="werkgroepModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="werkgroepModalTitle" class="text-2xl font-bold text-white">Add New Werkgroep</h2>
+                    <button onclick="closeModal('werkgroepModal')" class="text-gray-400 hover:text-white">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="werkgroepForm" onsubmit="saveWerkgroep(event)">
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Name *</label>
+                                <input
+                                    type="text"
+                                    id="werkgroepName"
+                                    name="name"
+                                    class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                    required
+                                    placeholder="Enter werkgroep name"
+                                />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Code *</label>
+                                <input
+                                    type="text"
+                                    id="werkgroepCode"
+                                    name="code"
+                                    class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                    required
+                                    placeholder="Enter unique code"
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-white">Description</label>
+                            <textarea
+                                id="werkgroepDescription"
+                                name="description"
+                                rows="3"
+                                class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                placeholder="Enter description (optional)"
+                            ></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Lead Person</label>
+                                <select
+                                    id="werkgroepLead"
+                                    name="lead_id"
+                                    class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                >
+                                    <option value="">Select lead person (optional)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Max Members</label>
+                                <input
+                                    type="number"
+                                    id="werkgroepMaxMembers"
+                                    name="max_members"
+                                    min="1"
+                                    class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                    placeholder="Maximum members (optional)"
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-white">Objective</label>
+                            <textarea
+                                id="werkgroepObjective"
+                                name="objective"
+                                rows="3"
+                                class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                placeholder="Enter objective (optional)"
+                            ></textarea>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3 mt-6">
+                        <button type="button" onclick="closeModal('werkgroepModal')" class="px-4 py-2 text-gray-400 hover:text-white">
+                            Cancel
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            Save Werkgroep
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Modal -->
+    <div id="categoryModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="categoryModalTitle" class="text-2xl font-bold text-white">Add New Category</h2>
+                    <button onclick="closeModal('categoryModal')" class="text-gray-400 hover:text-white">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="categoryForm" onsubmit="saveCategory(event)">
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Name *</label>
+                                <input
+                                    type="text"
+                                    id="categoryName"
+                                    name="name"
+                                    class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                    required
+                                    placeholder="Enter category name"
+                                />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Code *</label>
+                                <input
+                                    type="text"
+                                    id="categoryCode"
+                                    name="code"
+                                    class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                    required
+                                    placeholder="Enter unique code"
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-white">Werkgroep *</label>
+                            <select
+                                id="categoryWerkgroep"
+                                name="werkgroep_id"
+                                class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                required
+                            >
+                                <option value="">Select werkgroep</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-white">Description</label>
+                            <textarea
+                                id="categoryDescription"
+                                name="description"
+                                rows="3"
+                                class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                placeholder="Enter description (optional)"
+                            ></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Color</label>
+                                <input
+                                    type="color"
+                                    id="categoryColor"
+                                    name="color"
+                                    value="#6B7280"
+                                    class="w-full h-10 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Icon</label>
+                                <input
+                                    type="text"
+                                    id="categoryIcon"
+                                    name="icon"
+                                    class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                    placeholder="fa-folder (optional)"
+                                />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-white">Sort Order</label>
+                                <input
+                                    type="number"
+                                    id="categorySortOrder"
+                                    name="sort_order"
+                                    value="0"
+                                    min="0"
+                                    class="w-full px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3 mt-6">
+                        <button type="button" onclick="closeModal('categoryModal')" class="px-4 py-2 text-gray-400 hover:text-white">
+                            Cancel
+                        </button>
+                        <button id="deleteCategoryBtn" type="button" onclick="deleteCategory()" class="hidden px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                            Delete
+                        </button>
+                        <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            Save Category
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        let currentTab = 'organizations';
+        let data = {
+            organizations: [],
+            projects: [],
+            werkgroepen: [],
+            categories: [],
+            users: [],
+            tasks: []
+        };
+
+        // Tab management
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            // Remove active state from all tabs
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('border-blue-500', 'text-blue-600');
+                button.classList.add('border-transparent', 'text-gray-400');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName + '-content').classList.remove('hidden');
+            document.getElementById(tabName + '-tab').classList.remove('border-transparent', 'text-gray-400');
+            document.getElementById(tabName + '-tab').classList.add('border-blue-500', 'text-blue-600');
+
+            currentTab = tabName;
+            loadData(tabName);
+        }
+
+        // Load data from API
+        async function loadData(type) {
+            try {
+                const response = await fetch(`/api/${type}/`);
+                if (response.ok) {
+                    data[type] = await response.json();
+                    renderData(type);
+                    updateDropdowns();
+                } else {
+                    console.error(`Failed to load ${type}`);
+                }
+            } catch (error) {
+                console.error(`Error loading ${type}:`, error);
+            }
+        }
+
+        // Render data based on type
+        function renderData(type) {
+            const container = document.getElementById(type + 'List');
+            if (!container) return;
+
+            if (data[type].length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-center py-8">No ' + type + ' found.</p>';
+                return;
+            }
+
+            let html = '';
+
+            if (type === 'tasks') {
+                data[type].forEach(item => {
+                    html += renderTask(item);
+                });
+            } else {
+                html = `
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-600">
+                            <thead class="bg-gray-700">
+                                <tr>
+                                    ${getTableHeaders(type)}
+                                </tr>
+                            </thead>
+                            <tbody class="bg-gray-800 divide-y divide-gray-600">
+                `;
+
+                data[type].forEach(item => {
+                    html += getTableRow(type, item);
+                });
+
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        // Render task card
+        function renderTask(task) {
+            const priorityColors = {
+                low: 'bg-green-100 text-green-800',
+                medium: 'bg-yellow-100 text-yellow-800',
+                high: 'bg-orange-100 text-orange-800',
+                urgent: 'bg-red-100 text-red-800'
+            };
+
+            const statusColors = {
+                todo: 'bg-gray-600 text-white',
+                in_progress: 'bg-blue-600 text-white',
+                done: 'bg-green-600 text-white',
+                cancelled: 'bg-red-600 text-white'
+            };
+
+            return `
+                <div class="bg-gray-800 border border-gray-600 rounded-lg p-4 hover:shadow-md transition-shadow">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-semibold text-lg">${task.title}</h4>
+                            ${task.is_milestone ? '<i class="fas fa-flag text-yellow-500" title="Milestone Task"></i>' : ''}
+                        </div>
+                        <span class="px-2 py-1 rounded-full text-xs font-medium ${priorityColors[task.priority]}">${task.priority}</span>
+                    </div>
+                    <p class="text-gray-600 mb-3">${task.description || 'No description'}</p>
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-1 rounded-full text-xs font-medium ${statusColors[task.status]}">${task.status.replace('_', ' ')}</span>
+                            ${task.due_date ? `<span class="text-xs text-gray-300"><i class="fas fa-calendar mr-1"></i>${new Date(task.due_date).toLocaleDateString()}</span>` : ''}
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="editTask('${task.id}')" class="text-blue-400 hover:text-blue-300">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteTask('${task.id}')" class="text-red-400 hover:text-red-300">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Get table headers for different entity types
+        function getTableHeaders(type) {
+            const headers = {
+                organizations: ['Name', 'Code', 'Website', 'Email', 'Actions'],
+                projects: ['Name', 'Code', 'Organization', 'Status', 'Budget', 'Actions'],
+                werkgroepen: ['Name', 'Code', 'Project', 'Lead', 'Max Members', 'Actions'],
+                categories: ['Name', 'Code', 'Color', 'Icon', 'Sort Order', 'Actions'],
+                users: ['First Name', 'Last Name', 'Email', 'Job Title', 'Department', 'Actions']
+            };
+
+            return headers[type].map(header => `<th class="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">${header}</th>`).join('');
+        }
+
+        // Get table row for different entity types
+        function getTableRow(type, item) {
+            let actions = '';
+            if (type === 'organizations') {
+                actions = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                        <button onclick="openOrganizationModal(${JSON.stringify(item).replace(/"/g, '&quot;')})" class="text-blue-400 hover:text-blue-300 mr-3">Edit</button>
+                        <button onclick="deleteOrganization('${item.id}')" class="text-red-400 hover:text-red-300">Delete</button>
+                    </td>
+                `;
+            } else if (type === 'projects') {
+                actions = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                        <button onclick="openProjectModal(${JSON.stringify(item).replace(/"/g, '&quot;')})" class="text-blue-400 hover:text-blue-300 mr-3">Edit</button>
+                        <button onclick="deleteProject('${item.id}')" class="text-red-400 hover:text-red-300">Delete</button>
+                    </td>
+                `;
+            } else {
+                actions = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                        <button onclick="edit${type.charAt(0).toUpperCase() + type.slice(1, -1)}('${item.id}')" class="text-blue-400 hover:text-blue-300 mr-3">Edit</button>
+                        <button onclick="delete${type.charAt(0).toUpperCase() + type.slice(1, -1)}('${item.id}')" class="text-red-400 hover:text-red-300">Delete</button>
+                    </td>
+                `;
+            }
+
+            switch(type) {
+                case 'organizations':
+                    return `
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">${item.name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.code}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.website || '-'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.email || '-'}</td>
+                            ${actions}
+                        </tr>
+                    `;
+                case 'projects':
+                    const org = data.organizations.find(o => o.id === item.organization_id);
+                    return `
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">${item.name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.code}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${org ? org.name : 'Unknown'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.status}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.budget ? '$' + item.budget.toLocaleString() : '-'}</td>
+                            ${actions}
+                        </tr>
+                    `;
+                case 'werkgroepen':
+                    const project = data.projects.find(p => p.id === item.project_id);
+                    const lead = data.users.find(u => u.id === item.lead_id);
+                    return `
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">${item.name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.code}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${project ? project.name : 'Unknown'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${lead ? lead.full_name : '-'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.max_members || '-'}</td>
+                            ${actions}
+                        </tr>
+                    `;
+                case 'categories':
+                    return `
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">${item.name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.code}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                                <div class="flex items-center">
+                                    <div class="w-4 h-4 rounded mr-2" style="background-color: ${item.color}"></div>
+                                    ${item.color}
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.icon || '-'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.sort_order}</td>
+                            ${actions}
+                        </tr>
+                    `;
+                case 'users':
+                    return `
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">${item.first_name || '-'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.last_name || '-'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.email || '-'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.job_title || '-'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">-</td>
+                            ${actions}
+                        </tr>
+                    `;
+                default:
+                    return '';
+            }
+        }
+
+        // Update dropdowns
+        function updateDropdowns() {
+            // Update task filters
+            updateSelect('taskWerkgroepFilter', data.werkgroepen, 'name');
+            updateSelect('taskCategoryFilter', data.categories, 'name');
+            updateSelect('taskOwnerFilter', data.users, 'full_name');
+
+            // Update task form dropdowns
+            updateSelect('taskWerkgroep', data.werkgroepen, 'name');
+            updateSelect('taskCategory', data.categories, 'name');
+            updateSelect('taskOwner', data.users, 'full_name');
+        }
+
+        function updateSelect(selectId, items, nameField) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+
+            // Save current selection
+            const currentValue = select.value;
+
+            // Clear existing options except the first one
+            while (select.children.length > 1) {
+                select.removeChild(select.lastChild);
+            }
+
+            // Add new options
+            items.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.id;
+                option.textContent = item[nameField];
+                select.appendChild(option);
+            });
+
+            // Restore selection if it still exists
+            if (currentValue) {
+                select.value = currentValue;
+            }
+        }
+
+        // Modal functions
+        function openTaskModal() {
+            document.getElementById('taskModal').classList.remove('hidden');
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // Task CRUD operations
+        async function saveTask(event) {
+            event.preventDefault();
+
+            const taskData = {
+                werkgroep_id: document.getElementById('taskWerkgroep').value,
+                category_id: document.getElementById('taskCategory').value,
+                owner_id: document.getElementById('taskOwner').value || null,
+                title: document.getElementById('taskTitle').value,
+                description: document.getElementById('taskDescription').value || null,
+                priority: document.getElementById('taskPriority').value,
+                due_date: document.getElementById('taskDueDate').value || null,
+                is_milestone: document.getElementById('taskMilestone').value === 'true'
+            };
+
+            try {
+                const response = await fetch('/api/tasks/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(taskData)
+                });
+
+                if (response.ok) {
+                    closeModal('taskModal');
+                    loadData('tasks');
+                    // Reset form
+                    document.getElementById('taskForm').reset();
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to save task'));
+                }
+            } catch (error) {
+                console.error('Error saving task:', error);
+                alert('Error saving task');
+            }
+        }
+
+        async function editTask(taskId) {
+            const task = data.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            // Populate form with existing task data
+            document.getElementById('taskWerkgroep').value = task.werkgroep_id;
+            document.getElementById('taskCategory').value = task.category_id;
+            document.getElementById('taskOwner').value = task.owner_id || '';
+            document.getElementById('taskTitle').value = task.title;
+            document.getElementById('taskDescription').value = task.description || '';
+            document.getElementById('taskPriority').value = task.priority;
+            document.getElementById('taskDueDate').value = task.due_date || '';
+
+            // Set milestone toggle
+            const milestoneInput = document.getElementById('taskMilestone');
+            const toggleButton = document.getElementById('milestoneToggle');
+            const toggleDot = document.getElementById('milestoneToggleDot');
+
+            if (task.is_milestone) {
+                milestoneInput.value = 'true';
+                toggleButton.classList.remove('bg-gray-600');
+                toggleButton.classList.add('bg-blue-600');
+                toggleDot.classList.remove('translate-x-1');
+                toggleDot.classList.add('translate-x-6');
+            } else {
+                milestoneInput.value = 'false';
+                toggleButton.classList.remove('bg-blue-600');
+                toggleButton.classList.add('bg-gray-600');
+                toggleDot.classList.remove('translate-x-6');
+                toggleDot.classList.add('translate-x-1');
+            }
+
+            // Store task ID for update
+            document.getElementById('taskForm').dataset.taskId = taskId;
+
+            // Open modal
+            openModal('taskModal');
+        }
+
+        async function deleteTask(taskId) {
+            if (!confirm('Are you sure you want to delete this task?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/tasks/${taskId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    await loadData('tasks');
+                } else {
+                    alert('Error deleting task');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error deleting task');
+            }
+        }
+
+        async function saveOrganization(event) {
+            event.preventDefault();
+
+            const form = document.getElementById('organizationForm');
+            const orgId = form.dataset.orgId;
+            const isEdit = !!orgId;
+
+            const orgData = {
+                name: document.getElementById('orgName').value,
+                code: document.getElementById('orgCode').value,
+                description: document.getElementById('orgDescription').value || null,
+                website: document.getElementById('orgWebsite').value || null,
+                email: document.getElementById('orgEmail').value || null,
+                phone: document.getElementById('orgPhone').value || null,
+                address: document.getElementById('orgAddress').value || null
+            };
+
+            try {
+                const url = isEdit ? `/api/organizations/${orgId}` : '/api/organizations/';
+                const method = isEdit ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(orgData)
+                });
+
+                if (response.ok) {
+                    closeModal('organizationModal');
+                    await loadData('organizations');
+                    form.reset();
+                    delete form.dataset.orgId;
+                } else {
+                    try {
+                        const error = await response.json();
+                        alert('Error: ' + (error.detail || 'Failed to save organization'));
+                    } catch (parseError) {
+                        // If response is not JSON (e.g., HTML error page), show generic message
+                        alert(`Error ${response.status}: Failed to save organization`);
+                    }
+                }
+            } catch (error) {
+                console.error('Error saving organization:', error);
+                alert('Error saving organization: ' + error.message);
+            }
+        }
+
+        async function deleteOrganization(orgId) {
+            if (!confirm('Are you sure you want to delete this organization?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/organizations/${orgId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    await loadData('organizations');
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to delete organization'));
+                }
+            } catch (error) {
+                console.error('Error deleting organization:', error);
+                alert('Error deleting organization');
+            }
+        }
+
+        async function saveProject(event) {
+            event.preventDefault();
+
+            const form = document.getElementById('projectForm');
+            const projectId = form.dataset.projectId;
+            const isEdit = !!projectId;
+
+            const projectData = {
+                organization_id: document.getElementById('projectOrganization').value,
+                name: document.getElementById('projectName').value,
+                code: document.getElementById('projectCode').value,
+                description: document.getElementById('projectDescription').value || null,
+                status: document.getElementById('projectStatus').value,
+                budget: document.getElementById('projectBudget').value ? parseFloat(document.getElementById('projectBudget').value) : null,
+                start_date: document.getElementById('projectStartDate').value || null,
+                end_date: document.getElementById('projectEndDate').value || null
+            };
+
+            try {
+                const url = isEdit ? `/api/projects/${projectId}` : '/api/projects/';
+                const method = isEdit ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(projectData)
+                });
+
+                if (response.ok) {
+                    closeModal('projectModal');
+                    await loadData('projects');
+                    form.reset();
+                    delete form.dataset.projectId;
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to save project'));
+                }
+            } catch (error) {
+                console.error('Error saving project:', error);
+                alert('Error saving project');
+            }
+        }
+
+        async function deleteProject(projectId) {
+            if (!confirm('Are you sure you want to delete this project?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/projects/${projectId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    await loadData('projects');
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to delete project'));
+                }
+            } catch (error) {
+                console.error('Error deleting project:', error);
+                alert('Error deleting project');
+            }
+        }
+
+        // Helper function to populate user form dropdowns
+        async function populateUserDropdowns() {
+            try {
+                // Populate projects dropdown
+                const projectsResponse = await fetch('/api/projects/');
+                if (projectsResponse.ok) {
+                    const projects = await projectsResponse.json();
+                    const projectSelect = document.getElementById('userProject');
+                    // Clear existing options except the first one
+                    projectSelect.innerHTML = '<option value="">Select Project (Optional)</option>';
+                    projects.forEach(project => {
+                        const option = document.createElement('option');
+                        option.value = project.id;
+                        option.textContent = project.name;
+                        projectSelect.appendChild(option);
+                    });
+                }
+
+                // For now, leave department dropdown empty since there's no API endpoint
+                // TODO: Add department API endpoints and populate dropdown when available
+
+            } catch (error) {
+                console.error('Error loading dropdown data:', error);
+            }
+        }
+
+        // User Modal Functions
+        async function openUserModal(user = null) {
+            const modal = document.getElementById('userModal');
+            const title = document.getElementById('userModalTitle');
+            const form = document.getElementById('userForm');
+
+            // Populate dropdowns
+            await populateUserDropdowns();
+
+            if (user) {
+                title.textContent = 'Edit User';
+                document.getElementById('userFirstName').value = user.first_name || '';
+                document.getElementById('userLastName').value = user.last_name || '';
+                document.getElementById('userEmail').value = user.email || '';
+                document.getElementById('userJobTitle').value = user.job_title || '';
+                document.getElementById('userUsername').value = user.username || '';
+                document.getElementById('userPhone').value = user.phone || '';
+                document.getElementById('userMobile').value = user.mobile || '';
+                document.getElementById('userProject').value = user.project_id || '';
+                document.getElementById('userDepartment').value = user.department_id || '';
+                document.getElementById('userNotes').value = user.notes || '';
+                form.dataset.userId = user.id;
+            } else {
+                title.textContent = 'Add New User';
+                form.reset();
+                delete form.dataset.userId;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        async function saveUser(event) {
+            event.preventDefault();
+
+            const form = document.getElementById('userForm');
+            const userId = form.dataset.userId;
+            const isEdit = !!userId;
+
+            const userData = {
+                first_name: document.getElementById('userFirstName').value,
+                last_name: document.getElementById('userLastName').value,
+                email: document.getElementById('userEmail').value || null,
+                job_title: document.getElementById('userJobTitle').value || null,
+                username: document.getElementById('userUsername').value || null,
+                phone: document.getElementById('userPhone').value || null,
+                mobile: document.getElementById('userMobile').value || null,
+                project_id: document.getElementById('userProject').value || null,
+                department_id: document.getElementById('userDepartment').value || null,
+                notes: document.getElementById('userNotes').value || null
+            };
+
+            try {
+                const url = isEdit ? `/api/users/${userId}` : '/api/users/';
+                const method = isEdit ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(userData)
+                });
+
+                if (response.ok) {
+                    closeModal('userModal');
+                    await loadData('users');
+                    form.reset();
+                    delete form.dataset.userId;
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to save user'));
+                }
+            } catch (error) {
+                console.error('Error saving user:', error);
+                alert('Error saving user: ' + error.message);
+            }
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('Are you sure you want to delete this user?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/users/${userId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    await loadData('users');
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to delete user'));
+                }
+            } catch (error) {
+                console.error('Error deleting user:', error);
+                alert('Error deleting user');
+            }
+        }
+
+        // Other placeholder functions for CRUD operations
+        function openOrganizationModal(org = null) {
+            const modal = document.getElementById('organizationModal');
+            const title = document.getElementById('organizationModalTitle');
+            const form = document.getElementById('organizationForm');
+
+            if (org) {
+                title.textContent = 'Edit Organization';
+                document.getElementById('orgName').value = org.name || '';
+                document.getElementById('orgCode').value = org.code || '';
+                document.getElementById('orgDescription').value = org.description || '';
+                document.getElementById('orgWebsite').value = org.website || '';
+                document.getElementById('orgEmail').value = org.email || '';
+                document.getElementById('orgPhone').value = org.phone || '';
+                document.getElementById('orgAddress').value = org.address || '';
+                form.dataset.orgId = org.id;
+            } else {
+                title.textContent = 'Add New Organization';
+                form.reset();
+                delete form.dataset.orgId;
+            }
+
+            modal.classList.remove('hidden');
+        }
+        function openProjectModal(project = null) {
+            const modal = document.getElementById('projectModal');
+            const title = document.getElementById('projectModalTitle');
+            const form = document.getElementById('projectForm');
+
+            // Populate organization dropdown
+            const orgSelect = document.getElementById('projectOrganization');
+            orgSelect.innerHTML = '<option value="">Select Organization</option>';
+            data.organizations.forEach(org => {
+                orgSelect.innerHTML += `<option value="${org.id}">${org.name}</option>`;
+            });
+
+            if (project) {
+                title.textContent = 'Edit Project';
+                document.getElementById('projectOrganization').value = project.organization_id || '';
+                document.getElementById('projectName').value = project.name || '';
+                document.getElementById('projectCode').value = project.code || '';
+                document.getElementById('projectDescription').value = project.description || '';
+                document.getElementById('projectStatus').value = project.status || 'planning';
+                document.getElementById('projectBudget').value = project.budget || '';
+                document.getElementById('projectStartDate').value = project.start_date || '';
+                document.getElementById('projectEndDate').value = project.end_date || '';
+                form.dataset.projectId = project.id;
+            } else {
+                title.textContent = 'Add New Project';
+                form.reset();
+                // Reset organization dropdown
+                orgSelect.innerHTML = '<option value="">Select Organization</option>';
+                data.organizations.forEach(org => {
+                    orgSelect.innerHTML += `<option value="${org.id}">${org.name}</option>`;
+                });
+                delete form.dataset.projectId;
+            }
+
+            modal.classList.remove('hidden');
+        }
+        // Edit functions
+        function editUser(userId) {
+            const user = data.users.find(u => u.id === userId);
+            if (user) {
+                openUserModal(user);
+            }
+        }
+
+        function editOrganization(orgId) {
+            const org = data.organizations.find(o => o.id === orgId);
+            if (org) {
+                openOrganizationModal(org);
+            }
+        }
+
+        function editProject(projectId) {
+            const project = data.projects.find(p => p.id === projectId);
+            if (project) {
+                openProjectModal(project);
+            }
+        }
+
+        function editWerkgroep(werkgroepId) {
+            const werkgroep = data.werkgroepen.find(w => w.id === werkgroepId);
+            if (werkgroep) {
+                openWerkgroepModal(werkgroep);
+            }
+        }
+
+        function editCategory(categoryId) {
+            const category = data.categories.find(c => c.id === categoryId);
+            if (category) {
+                openCategoryModal(category);
+            }
+        }
+
+        // Delete functions
+        function deleteOrganization(orgId) {
+            if (confirm('Are you sure you want to delete this organization?')) {
+                // Implement delete API call
+                alert('Delete organization functionality coming soon!');
+            }
+        }
+
+        function deleteProject(projectId) {
+            if (confirm('Are you sure you want to delete this project?')) {
+                // Implement delete API call
+                alert('Delete project functionality coming soon!');
+            }
+        }
+
+        async function deleteWerkgroep(werkgroepId) {
+            if (!confirm('Are you sure you want to delete this werkgroep?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/werkgroepen/${werkgroepId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    await loadData('werkgroepen');
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to delete werkgroep'));
+                }
+            } catch (error) {
+                console.error('Error deleting werkgroep:', error);
+                alert('Error deleting werkgroep');
+            }
+        }
+
+        function deleteCategory(categoryId) {
+            if (confirm('Are you sure you want to delete this category?')) {
+                // Implement delete API call
+                alert('Delete category functionality coming soon!');
+            }
+        }
+
+        // Save functions
+        async function saveUser(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+
+            const userData = {
+                first_name: formData.get('firstName'),
+                last_name: formData.get('lastName'),
+                email: formData.get('email'),
+                job_title: formData.get('jobTitle'),
+                phone: formData.get('phone')
+            };
+
+            try {
+                const userId = form.dataset.userId;
+                const method = userId ? 'PUT' : 'POST';
+                const url = userId ? `/api/users/${userId}` : '/api/users/';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(userData)
+                });
+
+                if (response.ok) {
+                    closeModal('userModal');
+                    await loadData('users');
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to save user'));
+                }
+            } catch (error) {
+                console.error('Error saving user:', error);
+                alert('Error saving user');
+            }
+        }
+
+        async function saveOrganization(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+
+            const orgData = {
+                name: formData.get('name'),
+                code: formData.get('code'),
+                description: formData.get('description'),
+                website: formData.get('website'),
+                email: formData.get('email'),
+                phone: formData.get('phone'),
+                address: formData.get('address')
+            };
+
+            try {
+                const orgId = form.dataset.orgId;
+                const method = orgId ? 'PUT' : 'POST';
+                const url = orgId ? `/api/organizations/${orgId}` : '/api/organizations/';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(orgData)
+                });
+
+                if (response.ok) {
+                    closeModal('organizationModal');
+                    await loadData('organizations');
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to save organization'));
+                }
+            } catch (error) {
+                console.error('Error saving organization:', error);
+                alert('Error saving organization');
+            }
+        }
+
+        async function saveProject(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+
+            const projectData = {
+                organization_id: formData.get('organization_id'),
+                name: formData.get('name'),
+                code: formData.get('code'),
+                description: formData.get('description'),
+                status: formData.get('status'),
+                budget: formData.get('budget') ? parseFloat(formData.get('budget')) : null,
+                start_date: formData.get('start_date') || null,
+                end_date: formData.get('end_date') || null
+            };
+
+            try {
+                const projectId = form.dataset.projectId;
+                const method = projectId ? 'PUT' : 'POST';
+                const url = projectId ? `/api/projects/${projectId}` : '/api/projects/';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(projectData)
+                });
+
+                if (response.ok) {
+                    closeModal('projectModal');
+                    await loadData('projects');
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to save project'));
+                }
+            } catch (error) {
+                console.error('Error saving project:', error);
+                alert('Error saving project');
+            }
+        }
+
+        // Toggle switch handler for milestone
+        document.getElementById('milestoneToggle').addEventListener('click', function() {
+            const hiddenInput = document.getElementById('taskMilestone');
+            const toggleButton = this;
+            const toggleDot = document.getElementById('milestoneToggleDot');
+
+            if (hiddenInput.value === 'true') {
+                hiddenInput.value = 'false';
+                toggleButton.classList.remove('bg-blue-600');
+                toggleButton.classList.add('bg-gray-600');
+                toggleDot.classList.remove('translate-x-6');
+                toggleDot.classList.add('translate-x-1');
+            } else {
+                hiddenInput.value = 'true';
+                toggleButton.classList.remove('bg-gray-600');
+                toggleButton.classList.add('bg-blue-600');
+                toggleDot.classList.remove('translate-x-1');
+                toggleDot.classList.add('translate-x-6');
+            }
+        });
+
+        async function saveWerkgroep(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+
+            // Get the first user ID as the owner (since werkgroep requires user_id)
+            // In a real app, this would be the current logged-in user
+            const firstUser = data.users.length > 0 ? data.users[0].id : null;
+            if (!firstUser) {
+                alert('No users available. Please create a user first.');
+                return;
+            }
+
+            const werkgroepData = {
+                user_id: firstUser,
+                name: formData.get('name'),
+                code: formData.get('code'),
+                description: formData.get('description') || null,
+                lead_id: formData.get('lead_id') || null,
+                objective: formData.get('objective') || null,
+                max_members: formData.get('max_members') ? parseInt(formData.get('max_members')) : null
+            };
+
+            try {
+                const werkgroepId = form.dataset.werkgroepId;
+                const method = werkgroepId ? 'PUT' : 'POST';
+                const url = werkgroepId ? `/api/werkgroepen/${werkgroepId}` : '/api/werkgroepen/';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(werkgroepData)
+                });
+
+                if (response.ok) {
+                    closeModal('werkgroepModal');
+                    await loadData('werkgroepen');
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to save werkgroep'));
+                }
+            } catch (error) {
+                console.error('Error saving werkgroep:', error);
+                alert('Error saving werkgroep');
+            }
+        }
+
+        function openWerkgroepModal(werkgroep = null) {
+            const modal = document.getElementById('werkgroepModal');
+            const title = document.getElementById('werkgroepModalTitle');
+            const form = document.getElementById('werkgroepForm');
+
+            // Populate lead dropdown
+            const leadSelect = document.getElementById('werkgroepLead');
+            leadSelect.innerHTML = '<option value="">Select lead person (optional)</option>';
+            data.users.forEach(user => {
+                leadSelect.innerHTML += `<option value="${user.id}">${user.first_name} ${user.last_name}</option>`;
+            });
+
+            if (werkgroep) {
+                title.textContent = 'Edit Werkgroep';
+                document.getElementById('werkgroepName').value = werkgroep.name || '';
+                document.getElementById('werkgroepCode').value = werkgroep.code || '';
+                document.getElementById('werkgroepDescription').value = werkgroep.description || '';
+                document.getElementById('werkgroepLead').value = werkgroep.lead_id || '';
+                document.getElementById('werkgroepMaxMembers').value = werkgroep.max_members || '';
+                document.getElementById('werkgroepObjective').value = werkgroep.objective || '';
+                form.dataset.werkgroepId = werkgroep.id;
+            } else {
+                title.textContent = 'Add New Werkgroep';
+                form.reset();
+                // Reset lead dropdown
+                leadSelect.innerHTML = '<option value="">Select lead person (optional)</option>';
+                data.users.forEach(user => {
+                    leadSelect.innerHTML += `<option value="${user.id}">${user.first_name} ${user.last_name}</option>`;
+                });
+                delete form.dataset.werkgroepId;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function openCategoryModal(category = null) {
+            const modal = document.getElementById('categoryModal');
+            const title = document.getElementById('categoryModalTitle');
+            const form = document.getElementById('categoryForm');
+            const deleteBtn = document.getElementById('deleteCategoryBtn');
+            const werkgroepSelect = document.getElementById('categoryWerkgroep');
+
+            // Populate werkgroep dropdown
+            werkgroepSelect.innerHTML = '<option value="">Select werkgroep</option>';
+            data.werkgroepen.forEach(werkgroep => {
+                werkgroepSelect.innerHTML += `<option value="${werkgroep.id}">${werkgroep.name}</option>`;
+            });
+
+            if (category) {
+                title.textContent = 'Edit Category';
+                form.dataset.categoryId = category.id;
+                document.getElementById('categoryName').value = category.name;
+                document.getElementById('categoryCode').value = category.code;
+                document.getElementById('categoryWerkgroep').value = category.werkgroep_id;
+                document.getElementById('categoryDescription').value = category.description || '';
+                document.getElementById('categoryColor').value = category.color || '#6B7280';
+                document.getElementById('categoryIcon').value = category.icon || '';
+                document.getElementById('categorySortOrder').value = category.sort_order || 0;
+                deleteBtn.classList.remove('hidden');
+            } else {
+                title.textContent = 'Add New Category';
+                form.removeAttribute('data-category-id');
+                form.reset();
+                document.getElementById('categoryColor').value = '#6B7280';
+                document.getElementById('categorySortOrder').value = 0;
+                deleteBtn.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        async function saveCategory(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+
+            const categoryData = {
+                werkgroep_id: formData.get('werkgroep_id'),
+                name: formData.get('name'),
+                code: formData.get('code'),
+                description: formData.get('description') || null,
+                color: formData.get('color') || '#6B7280',
+                icon: formData.get('icon') || null,
+                sort_order: formData.get('sort_order') ? parseInt(formData.get('sort_order')) : 0
+            };
+
+            try {
+                const categoryId = form.dataset.categoryId;
+                const method = categoryId ? 'PUT' : 'POST';
+                const url = categoryId ? `/api/categories/${categoryId}` : '/api/categories/';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(categoryData)
+                });
+
+                if (response.ok) {
+                    closeModal('categoryModal');
+                    await loadData('categories');
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'Failed to save category'));
+                }
+            } catch (error) {
+                console.error('Error saving category:', error);
+                alert('Error saving category');
+            }
+        }
+
+        async function deleteCategory() {
+            const form = document.getElementById('categoryForm');
+            const categoryId = form.dataset.categoryId;
+
+            if (!categoryId) {
+                alert('No category selected for deletion');
+                return;
+            }
+
+            if (!confirm('Are you sure you want to delete this category?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/categories/${categoryId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    closeModal('categoryModal');
+                    await loadData('categories');
+                } else {
+                    alert('Error deleting category');
+                }
+            } catch (error) {
+                console.error('Error deleting category:', error);
+                alert('Error deleting category');
+            }
+        }
+
+        function editCategory(categoryId) {
+            const category = data.categories.find(c => c.id === categoryId);
+            if (category) {
+                openCategoryModal(category);
+            }
+        }
+
+        // Initialize application
+        async function init() {
+            // Load all data
+            await Promise.all([
+                loadData('organizations'),
+                loadData('projects'),
+                loadData('werkgroepen'),
+                loadData('categories'),
+                loadData('users'),
+                loadData('tasks')
+            ]);
+
+            // Show initial tab
+            showTab('tasks');
+        }
+
+        // Start the application
+        init();
+    </script>
+</body>
+</html>

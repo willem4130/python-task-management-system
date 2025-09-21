@@ -1,7 +1,8 @@
 """Chat agent using Anthropic Claude with type safety."""
 
-from src.Python02.ai.clients.anthropic_client import ClaudeClient
-from src.Python02.ai.models.chat import ChatMessage, ChatResponse
+from typing import Optional
+from ...ai.clients.anthropic_client import ClaudeClient
+from ...ai.models.chat import ChatMessage, ChatResponse
 import logging
 
 logger = logging.getLogger(__name__)
@@ -18,7 +19,7 @@ class ChatAgent:
         self.client = ClaudeClient()
 
     async def chat(
-        self, message: str, context: list[ChatMessage] = None
+        self, message: str, context: Optional[list[ChatMessage]] = None
     ) -> ChatResponse:
         """Process a chat message and return structured response."""
         try:
@@ -38,7 +39,10 @@ class ChatAgent:
             )
 
             return ChatResponse(
-                message=response_text, model_used=self.model, provider=self.provider
+                message=response_text,
+                model_used=self.model,
+                provider=self.provider,
+                error=False,
             )
 
         except Exception as e:

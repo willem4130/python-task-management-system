@@ -8,7 +8,7 @@ from pathlib import Path
 from rich.prompt import Confirm
 import yaml
 import os
-from src.Python02.core.config import settings
+from ..core.config import settings
 
 app = typer.Typer(help="Configuration management")
 console = Console()
